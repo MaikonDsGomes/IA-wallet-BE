@@ -1,0 +1,30 @@
+name: investwallet-identity
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.6.3
+    command: [start-dev, --import-realm]
+    environment:
+      KC_HOSTNAME: http://localhost:18090
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Defina a senha local do Keycloak}
+    ports:
+      - '127.0.0.1:18090:8080'
+    volumes:
+      - ./infra/keycloak/investwallet-realm.json:/opt/keycloak/data/import/investwallet-realm.json:ro
+      - keycloak-data:/opt/keycloak/data
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${INVESTWALLET_DB_PASSWORD:?Defina a senha local do MySQL}
+      MYSQL_DATABASE: investwallet
+    ports:
+      - '127.0.0.1:13316:3306'
+    volumes:
+      - mysql-data:/var/lib/mysql
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '127.0.0.1:16389:6379'
+volumes:
+  keycloak-data:
+  mysql-data:
