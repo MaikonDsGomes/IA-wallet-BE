@@ -3,6 +3,7 @@ package com.wallet.md.application.usecase.carteira;
 import com.wallet.md.application.dto.request.carteira.CompraPosicaoRequest;
 import com.wallet.md.application.dto.response.carteira.CompraPosicaoResponse;
 import com.wallet.md.domain.exception.NotFoundException;
+import com.wallet.md.domain.exception.ViolacaoRegraDeNegocio;
 import com.wallet.md.domain.model.Movimentacao;
 import com.wallet.md.domain.model.enums.StatusOrdem;
 import com.wallet.md.domain.model.enums.TipoMovimentacao;
@@ -33,13 +34,18 @@ public class ComprarPosicaoUseCase {
 
     @Transactional
     public CompraPosicaoResponse comprar(Long usuarioId, CompraPosicaoRequest request) {
-        var conta = contaRepository.findByUsuarioId(usuarioId)
+        var conta = contaRepository.findByUsuarioIdParaAtualizacao(usuarioId)
                 .orElseThrow(() -> new NotFoundException("Conta não encontrada"));
         var carteira = carteiraRepository.findByContaId(conta.getId())
                 .orElseThrow(() -> new NotFoundException("Carteira não encontrada"));
         var valorBruto = request.precoUnitario().multiply(BigDecimal.valueOf(request.quantidade()));
 
-        var executadaEm = LocalDateTime.now();
+        var executadaEm = request.dataOperacao() == null
+                ? LocalDateTime.now() : request.dataOperacao().atStartOfDay();
+        if (ordemRepository.existeExecutadaAPartirDe(
+                conta.getId(), request.ativoId(), executadaEm.toLocalDate().plusDays(1).atStartOfDay())) {
+            throw new ViolacaoRegraDeNegocio("Já existe um registro deste ativo com data posterior");
+        }
         posicaoRepository.save(carteira.getId(), request.ativoId(), request.quantidade(), request.precoUnitario());
         var ordemId = ordemRepository.registrar(
                 conta.getId(), request.ativoId(), TipoOrdem.COMPRA, request.quantidade(),
@@ -56,6 +62,6 @@ public class ComprarPosicaoUseCase {
 
         return new CompraPosicaoResponse(
                 ordemId, request.ativoId(), request.quantidade(), request.precoUnitario(),
-                valorBruto, conta.getSaldo().subtract(valorBruto), executadaEm);
+                valorBruto, null, executadaEm);
     }
 }

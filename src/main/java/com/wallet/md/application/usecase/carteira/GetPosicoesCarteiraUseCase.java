@@ -31,19 +31,19 @@ public class GetPosicoesCarteiraUseCase {
         return posicoes.stream().map(p -> {
             Cotacao cotacao = cotacaoRepository.findLatestByAtivoId(p.getAtivoId());
 
-            BigDecimal precoAtual = cotacao != null ? cotacao.getPreco() : BigDecimal.ZERO;
-            BigDecimal variacaoDiaria = cotacao != null ? cotacao.getVariacao() : BigDecimal.ZERO;
+            BigDecimal precoAtual = cotacao != null ? cotacao.getPreco() : null;
+            BigDecimal variacaoDiaria = cotacao != null ? cotacao.getVariacao() : null;
 
             BigDecimal valorInvestido = p.getPrecoMedio()
                     .multiply(BigDecimal.valueOf(p.getQuantidade()))
                     .setScale(2, RoundingMode.HALF_UP);
 
-            BigDecimal valorAtual = precoAtual
+            BigDecimal valorAtual = precoAtual == null ? null : precoAtual
                     .multiply(BigDecimal.valueOf(p.getQuantidade()))
                     .setScale(2, RoundingMode.HALF_UP);
 
-            BigDecimal variacaoPosicao = valorInvestido.compareTo(BigDecimal.ZERO) == 0
-                    ? BigDecimal.ZERO
+            BigDecimal variacaoPosicao = valorAtual == null || valorInvestido.signum() == 0
+                    ? null
                     : valorAtual.subtract(valorInvestido)
                     .divide(valorInvestido, 4, RoundingMode.HALF_UP)
                     .multiply(BigDecimal.valueOf(100))
@@ -61,6 +61,7 @@ public class GetPosicoesCarteiraUseCase {
                     .valorInvestido(valorInvestido)
                     .valorAtual(valorAtual)
                     .variacaoPosicao(variacaoPosicao)
+                    .cotacaoEm(cotacao == null ? null : cotacao.getColetadoEm())
                     .build();
         }).toList();
     }

@@ -40,6 +40,12 @@ public class OrdemRepositoryAdapter implements OrdemRepository {
     }
 
     @Override
+    public boolean existeExecutadaAPartirDe(Long contaId, Long ativoId, LocalDateTime data) {
+        return repository.existsByContaIdAndAtivoIdAndStatusAndCriadaEmGreaterThanEqual(
+                contaId, ativoId, StatusOrdem.EXECUTADA, data);
+    }
+
+    @Override
     public List<Ordem> findByContaId(Long contaId) {
         return repository.findByContaIdOrderByCriadaEmAscIdAsc(contaId).stream()
                 .map(entity -> Ordem.builder()

@@ -20,4 +20,5 @@ public class PosicaoResponse {
     private BigDecimal valorInvestido;
     private BigDecimal valorAtual;
     private BigDecimal variacaoPosicao;
+    private java.time.LocalDateTime cotacaoEm;
 }

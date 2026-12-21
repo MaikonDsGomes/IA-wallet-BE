@@ -11,6 +11,10 @@ import java.util.Optional;
 public interface JpaContaRepository extends JpaRepository<ContaEntity, Long> {
     Optional<ContaEntity> findByUsuarioId(Long usuarioId);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from ContaEntity c where c.usuario.id = :usuarioId")
+    Optional<ContaEntity> findByUsuarioIdParaAtualizacao(@Param("usuarioId") Long usuarioId);
+
     @Modifying
     @Query("update ContaEntity c set c.saldo = c.saldo + :valor where c.id = :contaId")
     int creditar(@Param("contaId") Long contaId, @Param("valor") java.math.BigDecimal valor);

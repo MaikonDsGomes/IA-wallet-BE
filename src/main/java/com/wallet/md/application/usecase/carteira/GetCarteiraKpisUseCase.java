@@ -33,31 +33,41 @@ public class GetCarteiraKpisUseCase {
         BigDecimal valorTotal     = BigDecimal.ZERO;
         BigDecimal valorInvestido = BigDecimal.ZERO;
         BigDecimal valorInicioMes = BigDecimal.ZERO;
+        boolean cotacoesCompletas = true;
+        boolean historicoMensalCompleto = true;
         Map<String, BigDecimal> valorPorClasse = new HashMap<>();
 
         LocalDate primeiroDiaMes = LocalDate.now().withDayOfMonth(1);
 
         for (PosicaoComClasseProjection posicao : posicoes) {
 
-            BigDecimal precoAtual = cotacaoRepository
-                    .findLatestPrecoByAtivoId(posicao.getAtivoId())
-                    .orElse(posicao.getPrecoMedio());
-
-            BigDecimal precoInicioMes = cotacaoRepository
-                    .findFirstOfMonthPrecoByAtivoId(posicao.getAtivoId(), primeiroDiaMes)
-                    .orElse(precoAtual);
-
             BigDecimal qtd = BigDecimal.valueOf(posicao.getQuantidade().longValue());
+            valorInvestido = valorInvestido.add(posicao.getPrecoMedio().multiply(qtd));
+            var precoAtualOpt = cotacaoRepository.findLatestPrecoByAtivoId(posicao.getAtivoId());
+            if (precoAtualOpt.isEmpty()) {
+                cotacoesCompletas = false;
+                continue;
+            }
+            BigDecimal precoAtual = precoAtualOpt.get();
+
+            var precoInicioMes = cotacaoRepository
+                    .findFirstOfMonthPrecoByAtivoId(posicao.getAtivoId(), primeiroDiaMes);
+            if (precoInicioMes.isPresent()) {
+                valorInicioMes = valorInicioMes.add(precoInicioMes.get().multiply(qtd));
+            } else {
+                historicoMensalCompleto = false;
+            }
 
             BigDecimal valorPosicaoAtual     = precoAtual.multiply(qtd);
-            BigDecimal valorPosicaoInvestido = posicao.getPrecoMedio().multiply(qtd);
-            BigDecimal valorPosicaoInicioMes = precoInicioMes.multiply(qtd);
 
             valorTotal     = valorTotal.add(valorPosicaoAtual);
-            valorInvestido = valorInvestido.add(valorPosicaoInvestido);
-            valorInicioMes = valorInicioMes.add(valorPosicaoInicioMes);
 
             valorPorClasse.merge(posicao.getAtivoClasse(), valorPosicaoAtual, BigDecimal::add);
+        }
+
+        if (!cotacoesCompletas) {
+            return new CarteiraKpisResponse(null, valorInvestido.setScale(2, RoundingMode.HALF_UP),
+                    null, null, Map.of());
         }
 
         BigDecimal lucroAcumulado = valorTotal.subtract(valorInvestido);
@@ -87,7 +97,7 @@ public class GetCarteiraKpisUseCase {
                 valorTotal.setScale(2, RoundingMode.HALF_UP),
                 valorInvestido.setScale(2, RoundingMode.HALF_UP),
                 lucroAcumulado.setScale(2, RoundingMode.HALF_UP),
-                rentabilidadeMes,
+                historicoMensalCompleto ? rentabilidadeMes : null,
                 distribuicaoPorClasse
         );
     }

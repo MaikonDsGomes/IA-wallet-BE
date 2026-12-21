@@ -25,6 +25,11 @@ public class ContaRepositoryAdapter implements ContaRepository {
     }
 
     @Override
+    public Optional<Conta> findByUsuarioIdParaAtualizacao(Long usuarioId) {
+        return jpaRepository.findByUsuarioIdParaAtualizacao(usuarioId).map(this::toDomain);
+    }
+
+    @Override
     @Transactional
     public Conta createIfAbsent(Long usuarioId) {
         return jpaRepository.findByUsuarioId(usuarioId)

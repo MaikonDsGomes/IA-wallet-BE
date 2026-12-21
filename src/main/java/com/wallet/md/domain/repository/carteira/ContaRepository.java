@@ -5,6 +5,7 @@ import java.util.Optional;
 
 public interface ContaRepository {
     Optional<Conta> findByUsuarioId(Long usuarioId);
+    Optional<Conta> findByUsuarioIdParaAtualizacao(Long usuarioId);
 
     Conta createIfAbsent(Long usuarioId);
 

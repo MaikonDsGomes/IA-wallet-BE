@@ -13,4 +13,6 @@ public interface OrdemRepository {
                    BigDecimal precoExecucao, StatusOrdem status, LocalDateTime criadaEm);
 
     List<Ordem> findByContaId(Long contaId);
+
+    boolean existeExecutadaAPartirDe(Long contaId, Long ativoId, LocalDateTime data);
 }

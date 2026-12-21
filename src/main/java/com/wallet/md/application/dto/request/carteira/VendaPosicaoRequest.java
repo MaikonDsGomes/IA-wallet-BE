@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 public record VendaPosicaoRequest(
         @NotNull(message = "Ativo é obrigatório")
@@ -14,6 +15,11 @@ public record VendaPosicaoRequest(
         Integer quantidade,
         @NotNull(message = "Preço unitário é obrigatório")
         @DecimalMin(value = "0.01", message = "Preço unitário deve ser maior que zero")
-        BigDecimal precoUnitario
+        BigDecimal precoUnitario,
+        @jakarta.validation.constraints.PastOrPresent(message = "A data da operação não pode ser futura")
+        LocalDate dataOperacao
 ) {
+    public VendaPosicaoRequest(Long ativoId, Integer quantidade, BigDecimal precoUnitario) {
+        this(ativoId, quantidade, precoUnitario, null);
+    }
 }

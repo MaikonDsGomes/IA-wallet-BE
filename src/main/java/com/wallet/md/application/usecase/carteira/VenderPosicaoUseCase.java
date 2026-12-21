@@ -34,7 +34,7 @@ public class VenderPosicaoUseCase {
 
     @Transactional
     public VendaPosicaoResponse vender(Long usuarioId, VendaPosicaoRequest request) {
-        var conta = contaRepository.findByUsuarioId(usuarioId)
+        var conta = contaRepository.findByUsuarioIdParaAtualizacao(usuarioId)
                 .orElseThrow(() -> new NotFoundException("Conta não encontrada"));
         var carteira = carteiraRepository.findByContaId(conta.getId())
                 .orElseThrow(() -> new NotFoundException("Carteira não encontrada"));
@@ -47,14 +47,18 @@ public class VenderPosicaoUseCase {
 
         var valorBruto = request.precoUnitario()
                 .multiply(BigDecimal.valueOf(request.quantidade()));
-        var executadaEm = LocalDateTime.now();
+        var executadaEm = request.dataOperacao() == null
+                ? LocalDateTime.now() : request.dataOperacao().atStartOfDay();
+        if (ordemRepository.existeExecutadaAPartirDe(
+                conta.getId(), request.ativoId(), executadaEm.toLocalDate().plusDays(1).atStartOfDay())) {
+            throw new ViolacaoRegraDeNegocio("Já existe um registro deste ativo com data posterior");
+        }
 
         posicaoRepository.updateQuantidadeVenda(
                 carteira.getId(), request.ativoId(), request.quantidade(), posicao.getPrecoMedio());
         var ordemId = ordemRepository.registrar(
                 conta.getId(), request.ativoId(), TipoOrdem.VENDA, request.quantidade(),
                 request.precoUnitario(), StatusOrdem.EXECUTADA, executadaEm);
-        contaRepository.creditar(conta.getId(), valorBruto);
         movimentacaoRepository.registrar(Movimentacao.builder()
                 .contaId(conta.getId())
                 .tipo(TipoMovimentacao.VENDA)
@@ -67,6 +71,6 @@ public class VenderPosicaoUseCase {
 
         return new VendaPosicaoResponse(
                 ordemId, request.ativoId(), request.quantidade(), request.precoUnitario(),
-                valorBruto, conta.getSaldo().add(valorBruto), executadaEm);
+                valorBruto, null, executadaEm);
     }
 }
