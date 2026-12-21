@@ -34,7 +34,7 @@ Localização: `src/main/java/com/wallet/md/presentation`
 |---|---|---|
 | `AuthController` | `/api/v1/auth` | Registro, login, logout e refresh token |
 | `UsuarioController` | `/api/v1/usuarios` | Consulta, listagem paginada, atualização e exclusão de usuários |
-| `CarteiraController` | `/api/v1/carteira` | Score, recomendações, posições, venda, ordens e movimentações |
+| `CarteiraController` | `/api/v1/carteira` | Score, recomendações, posições, notícias, venda, ordens e movimentações |
 | `AtivoController` | `/api/v1/ativos` | Catálogo, detalhe e histórico de cotações por código/ticker |
 | `PublicController` | `/api/v1/public` | Health check e informações públicas da API |
 
@@ -53,9 +53,10 @@ Localização: `src/main/java/com/wallet/md/presentation`
 - `GET /api/v1/carteira/recomendacoes`: consulta as recomendações ativas persistidas para a carteira autenticada.
 - `POST /api/v1/carteira/recomendacoes/atualizacao`: solicita a regeneração assíncrona e retorna `202 Accepted`; o frontend continua usando a última versão disponível durante o processamento.
 - `POST /api/v1/carteira/posicoes/venda`: executa uma venda imediatamente, reduz a posição, registra ordem `VENDA/EXECUTADA`, credita a conta e registra uma movimentação `VENDA` na mesma transação.
-- `POST /api/v1/carteira/posicoes/compra`: executa uma compra imediatamente, valida e debita o saldo, cria/aumenta a posição, registra ordem `COMPRA/EXECUTADA` e movimentação `COMPRA`.
+- `POST /api/v1/carteira/posicoes/compra`: registra uma compra informada pelo usuário, atualiza a posição e grava o histórico. O registro independe do saldo em conta.
 - `GET /api/v1/carteira/movimentacoes`: lista o extrato da conta com o saldo acumulado após cada movimentação.
 - `GET /api/v1/carteira/ordens`: lista as ordens da conta, incluindo ativo, tipo, quantidade, preço e status.
+- `GET /api/v1/carteira/noticias`: extrai ações e FIIs da carteira autenticada e consulta o microsserviço de notícias; a URL e o timeout são configuráveis por `NEWS_SERVICE_URL` e `NEWS_SERVICE_TIMEOUT_MILLISECONDS`.
 
 O motor de recomendações é determinístico e usa o score da carteira, o perfil de risco, a volatilidade, a concentração e a diversificação. A geração não depende de modelo generativo ou chamada externa. A tabela `recomendacao` mantém o histórico, enquanto somente os registros ativos são exibidos.
 

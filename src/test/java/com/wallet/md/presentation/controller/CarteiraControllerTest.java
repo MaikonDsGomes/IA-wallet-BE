@@ -41,6 +41,7 @@ class CarteiraControllerTest {
     @MockBean GetMovimentacoesContaUseCase movimentacoesUseCase;
     @MockBean GetOrdensContaUseCase ordensUseCase;
     @MockBean ComprarPosicaoUseCase comprarPosicaoUseCase;
+    @MockBean com.wallet.md.application.usecase.carteira.GetNoticiasCarteiraUseCase getNoticiasCarteiraUseCase;
     @MockBean JwtAuthenticationFilter jwtAuthenticationFilter;
     @MockBean JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
 

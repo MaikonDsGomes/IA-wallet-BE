@@ -24,6 +24,7 @@ import com.wallet.md.application.usecase.carteira.GetOrdensContaUseCase;
 import com.wallet.md.application.usecase.carteira.ComprarPosicaoUseCase;
 import com.wallet.md.application.usecase.carteira.GetCarteiraKpisUseCase;
 import com.wallet.md.application.usecase.carteira.GetEvolucaoCarteiraUseCase;
+import com.wallet.md.application.usecase.carteira.GetNoticiasCarteiraUseCase;
 import com.wallet.md.domain.model.enums.TipoAtivo;
 import com.wallet.md.presentation.utils.AuthUtils;
 import jakarta.validation.Valid;
@@ -51,6 +52,7 @@ public class CarteiraController {
     private final GetMovimentacoesContaUseCase getMovimentacoesContaUseCase;
     private final GetOrdensContaUseCase getOrdensContaUseCase;
     private final ComprarPosicaoUseCase comprarPosicaoUseCase;
+    private final GetNoticiasCarteiraUseCase getNoticiasCarteiraUseCase;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private GetCarteiraKpisUseCase getCarteiraKpisUseCase;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -125,6 +127,14 @@ public class CarteiraController {
         var usuarioId = AuthUtils.extractUserId(userDetails);
         var posicoes = getPosicoesCarteiraUseCase.getDadosPosicao(usuarioId, tipo);
         return ResponseEntity.ok(ApiResponse.success(posicoes));
+    }
+
+    @GetMapping("/noticias")
+    public ResponseEntity<ApiResponse<com.wallet.md.application.dto.response.news.NewsServiceResponse>> getNoticias(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @RequestHeader("Authorization") String authorization) {
+        var usuarioId = AuthUtils.extractUserId(userDetails);
+        return ResponseEntity.ok(ApiResponse.success(getNoticiasCarteiraUseCase.executar(usuarioId, authorization)));
     }
 
     @GetMapping("/movimentacoes")
