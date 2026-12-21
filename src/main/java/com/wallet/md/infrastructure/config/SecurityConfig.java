@@ -2,6 +2,11 @@ package com.wallet.md.infrastructure.config;
 
 import com.wallet.md.infrastructure.security.JwtAuthenticationEntryPoint;
 import com.wallet.md.infrastructure.security.JwtAuthenticationFilter;
+import com.wallet.md.infrastructure.security.KeycloakTokens;
+import com.wallet.md.infrastructure.security.OidcAccountService;
+import jakarta.servlet.DispatcherType;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -28,8 +33,11 @@ public class SecurityConfig {
     private final JwtAuthenticationEntryPoint entryPoint;
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        return http
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+            @Value("${identity.issuer:}") String issuer,
+            @Value("${identity.audience:investwallet-api}") String audience,
+            ObjectProvider<OidcAccountService> oidcAccounts) throws Exception {
+        http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> {})
                 .sessionManagement(session -> session
@@ -38,16 +46,30 @@ public class SecurityConfig {
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(entryPoint)
                 )
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/v1/auth/**").permitAll()
-                        .requestMatchers("/api/v1/public/**").permitAll()
-                        .requestMatchers("/swagger-ui/**", "/api-docs/**", "/swagger-ui.html").permitAll()
-                        .requestMatchers(HttpMethod.DELETE, "/api/v1/users/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/v1/users").hasRole("ADMIN")
-                        .anyRequest().authenticated()
-                )
-                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
-                .build();
+                .authorizeHttpRequests(auth -> {
+                    auth.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll();
+                    if (issuer.isBlank()) {
+                        auth.requestMatchers("/api/v1/auth/**").permitAll();
+                    } else {
+                        auth.requestMatchers("/api/v1/auth/**").denyAll();
+                        auth.requestMatchers(HttpMethod.PATCH, "/api/v1/usuarios/perfil/senha").denyAll();
+                    }
+                    auth.requestMatchers("/api/v1/public/**").permitAll()
+                            .requestMatchers("/swagger-ui/**", "/api-docs/**", "/swagger-ui.html").permitAll()
+                            .requestMatchers(HttpMethod.GET, "/api/v1/usuarios/me").authenticated()
+                            .requestMatchers(HttpMethod.GET, "/api/v1/usuarios", "/api/v1/usuarios/*").hasRole("ADMIN")
+                            .requestMatchers(HttpMethod.DELETE, "/api/v1/usuarios/**").hasRole("ADMIN")
+                            .anyRequest().authenticated();
+                });
+        if (issuer.isBlank()) {
+            http.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+        } else {
+            var accounts = oidcAccounts.getObject();
+            http.oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt
+                    .decoder(KeycloakTokens.decoder(issuer, audience))
+                    .jwtAuthenticationConverter(accounts::authenticate)));
+        }
+        return http.build();
     }
 
     @Bean

@@ -23,6 +23,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final TokenProvider tokenProvider;
     private final CustomUserDetailsService userDetailsService;
     private final TokenBlacklistRepository tokenBlacklistRepository;
+
+    @org.springframework.beans.factory.annotation.Value("${identity.issuer:}")
+    private String oidcIssuer = "";
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return !oidcIssuer.isBlank();
+    }
+
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
@@ -31,6 +40,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         var token = extractToken(request); // 1. extrai primeiro
 
         if (token != null) {
+
+            if (tokenProvider.isRefreshToken(token)) {
+                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Token inválido");
+                return;
+            }
 
             if (tokenBlacklistRepository.isBlacklisted(token)) { // 2. só então checa blacklist
                 response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Token revogado");

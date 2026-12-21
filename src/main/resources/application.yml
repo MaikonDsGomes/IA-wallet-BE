@@ -31,10 +31,14 @@ spring:
       port: 6379
       timeout: 2000ms
 
+identity:
+  issuer: ${KEYCLOAK_ISSUER:}
+  audience: ${KEYCLOAK_AUDIENCE:investwallet-api}
+
 jwt:
-  secret: Y2hhbmdlLXRoaXMtdG8tYS1zZWN1cmUtcmFuZG9tLWtleS1pbi1wcm9kdWN0aW9uLWVudmlyb25tZW50LXBsZWFzZQ==
-  access-token-expiration: 0
-  refresh-token-expiration: 0
+  secret: ${JWT_SECRET:Y2hhbmdlLXRoaXMtdG8tYS1zZWN1cmUtcmFuZG9tLWtleS1pbi1wcm9kdWN0aW9uLWVudmlyb25tZW50LXBsZWFzZQ==}
+  access-token-expiration: ${JWT_ACCESS_EXPIRATION_MS:900000}
+  refresh-token-expiration: ${JWT_REFRESH_EXPIRATION_MS:604800000}
 
 google:
   client-id: ${GOOGLE_CLIENT_ID:746596332991-idgkstpag27irajp94alpdfec9sl4l47.apps.googleusercontent.com}
@@ -103,6 +107,10 @@ investwallet:
       max-attempts: ${BRAPI_MAX_ATTEMPTS:3}
       benchmark-symbol: ${MARKET_DATA_BENCHMARK_SYMBOL:^BVSP}
       cdi-symbol: ${MARKET_DATA_CDI_SYMBOL:cdi}
+  news:
+    service:
+      base-url: ${NEWS_SERVICE_URL:http://localhost:8081}
+      timeout-milliseconds: ${NEWS_SERVICE_TIMEOUT_MILLISECONDS:5000}
 
 notification:
   email:
