@@ -4,6 +4,8 @@ import com.wallet.md.infrastructure.security.JwtAuthenticationEntryPoint;
 import com.wallet.md.infrastructure.security.JwtAuthenticationFilter;
 import com.wallet.md.infrastructure.security.KeycloakTokens;
 import com.wallet.md.infrastructure.security.OidcAccountService;
+import com.wallet.md.payment.CheckoutService;
+import com.wallet.md.presentation.utils.AuthUtils;
 import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,6 +24,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.core.userdetails.UserDetails;
 
 @Configuration
 @EnableWebSecurity
@@ -31,6 +35,7 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtFilter;
     private final JwtAuthenticationEntryPoint entryPoint;
+    private final CheckoutService checkoutService;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
@@ -59,6 +64,11 @@ public class SecurityConfig {
                             .requestMatchers(HttpMethod.GET, "/api/v1/usuarios/me").authenticated()
                             .requestMatchers(HttpMethod.GET, "/api/v1/usuarios", "/api/v1/usuarios/*").hasRole("ADMIN")
                             .requestMatchers(HttpMethod.DELETE, "/api/v1/usuarios/**").hasRole("ADMIN")
+                            .requestMatchers("/api/v1/carteira/**").access((authentication, context) -> {
+                                var principal = authentication.get().getPrincipal();
+                                return new AuthorizationDecision(principal instanceof UserDetails user
+                                        && checkoutService.access(AuthUtils.extractUserId(user)).active());
+                            })
                             .anyRequest().authenticated();
                 });
         if (issuer.isBlank()) {

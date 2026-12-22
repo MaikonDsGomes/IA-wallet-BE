@@ -35,6 +35,11 @@ identity:
   issuer: ${KEYCLOAK_ISSUER:}
   audience: ${KEYCLOAK_AUDIENCE:investwallet-api}
 
+stripe:
+  secret-key: ${STRIPE_SECRET_KEY:}
+  api-url: ${STRIPE_API_URL:https://api.stripe.com}
+  app-url: ${STRIPE_APP_URL:http://localhost:4200}
+
 jwt:
   secret: ${JWT_SECRET:Y2hhbmdlLXRoaXMtdG8tYS1zZWN1cmUtcmFuZG9tLWtleS1pbi1wcm9kdWN0aW9uLWVudmlyb25tZW50LXBsZWFzZQ==}
   access-token-expiration: ${JWT_ACCESS_EXPIRATION_MS:900000}
